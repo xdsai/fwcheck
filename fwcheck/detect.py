@@ -95,7 +95,7 @@ def packages(text):
 
 def scan_tree(root, package_lists=True):
     """Returns (components, files_read). Each component carries where it was seen, so a person can check it."""
-    found, files = {}, 0
+    found, files, built = {}, 0, []
     for base, _, names in os.walk(root):
         for f in names:
             p = os.path.join(base, f)
@@ -122,6 +122,15 @@ def scan_tree(root, package_lists=True):
             seen += [(name, m[1], "file name") for name, rx in NAMES.items() if (m := rx.search(f))]
             if m := MODULES.search("/" + rel):
                 seen.append(("linux", m[1], "module folder"))
+            # A program that loads the system's libcrypto only notes which OpenSSL it was built with. That isn't another copy.
+            borrows = data[:4] == b"\x7fELF" and b"libcrypto.so" in data and not f.startswith(("libcrypto", "libssl"))
             for name, v, how in seen:
-                found.setdefault((name, v), {"name": name, "version": v, "how": how, "where": rel})
+                item = {"name": name, "version": v, "how": how, "where": rel}
+                if borrows and name == "openssl":
+                    built.append(item)
+                else:
+                    found.setdefault((name, v), item)
+    if not any("openssl" in name or "libssl" in name for name, _ in found):
+        for item in built:
+            found.setdefault((item["name"], item["version"]), item)
     return sorted(found.values(), key=lambda c: (c["name"], c["version"])), files

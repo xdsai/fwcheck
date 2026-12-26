@@ -108,6 +108,18 @@ class T(unittest.TestCase):
         self.assertIn("Distributions such as", cli.text(part(v, "package list"), hit(v), None, "2026-12-26"))
         self.assertNotIn("Distributions such as", cli.text(part("1.8.19", "version text"), hit("1.8.19"), None, "2026-12-26"))
 
+    def test_openssl_build_note_is_not_a_copy(self):
+        elf = b"\x7fELF" + b"\0" * 60
+        with tempfile.TemporaryDirectory() as d:
+            put = lambda n, b: open(os.path.join(d, n), "wb").write(elf + b + b"\0")
+            versions = lambda: [c["version"] for c in detect.scan_tree(d)[0] if c["name"] == "openssl"]
+            put("stunnel", b"libcrypto.so.1.1\0OpenSSL 1.1.1d  10 Sep 2019")
+            self.assertEqual(versions(), ["1.1.1d"])  # the only hint there is
+            put("libcrypto.so.1.1", b"OpenSSL 1.1.1w  11 Sep 2023")
+            self.assertEqual(versions(), ["1.1.1w"])
+            put("vpn", b"OpenSSL 1.0.2a 19 Mar 2015")  # built in, loads nothing
+            self.assertEqual(versions(), ["1.0.2a", "1.1.1w"])
+
     def test_entropy(self):
         with tempfile.NamedTemporaryFile() as f:
             f.write(os.urandom(300000))
