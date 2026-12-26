@@ -1,0 +1,95 @@
+import io
+import json
+import os
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+
+from fwcheck import cli, detect, match, sbom, unpack
+
+HERE = os.path.dirname(__file__)
+ITEMS = [{"cve": "CVE-1", "name": "kernel hole", "added": "2026-01-01", "sources": ["cisa"], "ranges": [["linux", "linux_kernel", "5.0", True, "5.4.100", False]]},
+         {"cve": "CVE-2", "name": "openssl hole", "added": "2026-01-02", "sources": ["eu"], "ranges": [["openssl", "openssl", "1.0.1", True, "1.0.1g", False]]}]
+
+
+class T(unittest.TestCase):
+    def test_vectors(self):
+        v = json.load(open(os.path.join(HERE, "vectors.json")))
+        for a, b, want in v["compare"]:
+            self.assertEqual(match.compare(a, b), want, (a, b))
+        for ver, rng, want in v["range"]:
+            self.assertEqual(match.in_range(ver, rng), want, (ver, rng))
+        for n, want in v["normalise"]:
+            self.assertEqual(match.normalise(n), want, n)
+
+    def test_match(self):
+        r = match.match([{"name": "linux", "version": "5.4.55"}, {"name": "kernel", "version": "5.4.55-1-abc"}, {"name": "libopenssl1.0", "version": "1.0.1e-4"}, {"name": "openssl", "version": "1.0.1g"}], ITEMS)
+        self.assertEqual([(x["cve"], x["fixed_in"]) for x in r], [("CVE-2", "1.0.1g"), ("CVE-1", "5.4.100")])
+
+    def tree(self, d):
+        os.makedirs(d + "/usr/lib/opkg")
+        open(d + "/usr/lib/opkg/status", "w").write("Package: dropbear\nVersion: 2025.89-8\n\nPackage: kmod-usb\nVersion: 5\n\nPackage: libopenssl3\nVersion: 3.5.9-6")
+        open(d + "/vmlinux", "wb").write(b"\x00\x01Linux version 5.4.55 (gcc)\x00")
+        os.symlink("/etc/passwd", d + "/link")
+
+    def test_tree_and_cli(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(d + "/r")
+            self.tree(d + "/r")
+            found, files = detect.scan_tree(d + "/r")
+            self.assertEqual([(c["name"], c["version"]) for c in found], [("dropbear", "2025.89-8"), ("libopenssl3", "3.5.9-6"), ("linux", "5.4.55")])
+            self.assertEqual(files, 2)
+            json.dump({"generated": "2026-12-26T00:00:00Z", "items": ITEMS}, open(d + "/l.json", "w"))
+            o = io.StringIO()
+            with redirect_stdout(o):
+                self.assertEqual(cli.main([d + "/r", "--list", d + "/l.json", "--sbom", d + "/s.json", "--push", "Router", "--dry-run"]), 1)
+            t = o.getvalue()
+            self.assertIn("CVE-1", t)
+            self.assertIn("INCOMPLETE", t)
+            self.assertNotIn("where", t.split("--push would send")[1])  # file paths never leave the machine
+            self.assertEqual(sorted((c["name"], c["version"]) for c in sbom.read(json.load(open(d + "/s.json")))), [(c["name"], c["version"]) for c in found])
+
+    def test_nothing_found_is_not_clean(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(d + "/r")
+            open(d + "/r/x", "wb").write(b"nothing")
+            json.dump({"generated": "2026-12-26T00:00:00Z", "items": ITEMS}, open(d + "/l.json", "w"))
+            o = io.StringIO()
+            with redirect_stdout(o):
+                self.assertEqual(cli.main([d + "/r", "--list", d + "/l.json"]), 2)
+            self.assertIn("does not mean the firmware is clean", o.getvalue())
+
+    def test_spdx_and_bad_file(self):
+        self.assertEqual(sbom.read({"spdxVersion": "SPDX-2.3", "packages": [{"name": "a", "versionInfo": "1"}, {"name": "b"}]}), [{"name": "a", "version": "1"}])
+        with self.assertRaises(ValueError):
+            sbom.read({"hello": 1})
+
+    def test_a_crashed_unpacker_is_an_error_not_a_result(self):
+        with tempfile.TemporaryDirectory() as d:
+            fake = os.path.join(d, "unblob")
+            with open(fake, "w") as f:
+                f.write("#!/bin/sh\necho boom; exit 1\n")
+            os.chmod(fake, 0o755)
+            with open(d + "/fw.bin", "wb") as f:
+                f.write(os.urandom(5000))
+            old = os.environ["PATH"]
+            os.environ["PATH"] = d + ":" + old
+            try:
+                with self.assertRaises(unpack.Failed):
+                    cli.components_of(d + "/fw.bin")
+            finally:
+                os.environ["PATH"] = old
+
+    def test_entropy(self):
+        with tempfile.NamedTemporaryFile() as f:
+            f.write(os.urandom(300000))
+            f.flush()
+            self.assertTrue(unpack.looks_encrypted(f.name))
+        with tempfile.NamedTemporaryFile() as f:
+            f.write(b"hello world " * 9000)
+            f.flush()
+            self.assertFalse(unpack.looks_encrypted(f.name))
+
+
+if __name__ == "__main__":
+    unittest.main()
