@@ -51,8 +51,31 @@ STRINGS = {
     "sudo": rb"Sudo version (1\.\d+\.\d+(?:p\d+)?)",
     "php": rb"PHP/(\d\.\d+\.\d+)",
     "exim": rb"Exim version (4\.\d+[.\d]*)",
+    "httpd": rb"\0Apache/(2\.\d\.\d+)",
+    "libvpx": rb"WebM Project VP[89] (?:De|En)coder v(\d\.\d+\.\d+)",
 }
 STRINGS = {k: re.compile(v) for k, v in STRINGS.items()}
+# Programs that keep their version as a string of its own: (what only this program says, the version between two NULs).
+# Used only in ELF files, and only when exactly one string fits.
+ALONE = {
+    "dropbear": (rb"Dropbear (?:SSH|server|sshd)", rb"20[12]\d\.\d{1,2}"),
+    "dnsmasq": (rb"uk\.org\.thekelleys\.dnsmasq|dnsmasq was compiled", rb"2\.\d{2}"),
+    "pppd": (rb"pppd version %s", rb"2\.\d\.\d{1,2}"),
+    "nftables": (rb"\0libnftables\.so|nft_ctx_new", rb"[01]\.\d\.\d{1,2}"),
+    "jansson": (rb"jansson_version_str", rb"2\.\d{1,2}(?:\.\d)?"),
+    "iw": (rb"iw version|Usage:\t%s \[options\] command", rb"[56]\.\d{1,2}"),
+    "musl": (rb"musl libc", rb"1\.\d\.\d{1,2}"),
+    "polkit": (rb"pkexec version %s|pkexec --version", rb"0\.1\d\d|1[2-9]\d"),
+}
+ALONE = {k: (re.compile(m), re.compile(rb"\0(" + v + rb")(?=\0)")) for k, (m, v) in ALONE.items()}
+# File names that carry the real release number. Most library names don't: libssl.so.1.1 says little about the release.
+NAMES = {
+    "mbedtls": r"libmbedtls\.so\.(\d\.\d+\.\d+)$",
+    "zlib": r"libz\.so\.(1\.\d\.\d+)$",
+    "log4j": r"log4j-core-(2\.\d+\.\d+)\.jar$",
+}
+NAMES = {k: re.compile(v) for k, v in NAMES.items()}
+MODULES = re.compile(r"(?:^|/)lib/modules/(\d+\.\d+\.\d+)[^/]*/")
 STATUS = re.compile(r"(?:^|/)(?:usr/lib/opkg/status|var/lib/dpkg/status|var/lib/opkg/status|lib/apk/db/installed)$")
 
 
@@ -70,7 +93,7 @@ def packages(text):
             name = version = None
 
 
-def scan_tree(root):
+def scan_tree(root, package_lists=True):
     """Returns (components, files_read). Each component carries where it was seen, so a person can check it."""
     found, files = {}, 0
     for base, _, names in os.walk(root):
@@ -86,11 +109,19 @@ def scan_tree(root):
             files += 1
             rel = os.path.relpath(p, root)
             if STATUS.search(p):
+                if not package_lists:
+                    continue
                 for name, version in packages(data.decode("utf-8", "replace")):
                     found.setdefault((name, version), {"name": name, "version": version, "how": "package list", "where": rel})
                 continue
-            for name, rx in STRINGS.items():
-                for v in set(rx.findall(data)):
-                    v = v.decode("latin1")
-                    found.setdefault((name, v), {"name": name, "version": v, "how": "version text", "where": rel})
+            seen = [(name, v.decode("latin1"), "version text") for name, rx in STRINGS.items() for v in set(rx.findall(data))]
+            if data[:4] == b"\x7fELF":
+                for name, (marker, rx) in ALONE.items():
+                    if marker.search(data) and len(v := set(rx.findall(data))) == 1:
+                        seen.append((name, v.pop().decode("latin1"), "version text"))
+            seen += [(name, m[1], "file name") for name, rx in NAMES.items() if (m := rx.search(f))]
+            if m := MODULES.search("/" + rel):
+                seen.append(("linux", m[1], "module folder"))
+            for name, v, how in seen:
+                found.setdefault((name, v), {"name": name, "version": v, "how": how, "where": rel})
     return sorted(found.values(), key=lambda c: (c["name"], c["version"])), files

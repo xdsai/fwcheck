@@ -37,6 +37,12 @@ docker run --rm --network none -v "$PWD:/work" ghcr.io/xdsai/fwcheck firmware.bi
 
 Exit codes: `0` nothing matched, `1` something matched, `2` incomplete or failed.
 
+## How good is it?
+
+With a package list inside the firmware (OpenWrt, Debian), it reports that list, which is complete. Most vendor firmware has none, and then every tool has to guess from the files.
+
+We measure that case. `tools/benchmark.py` takes four OpenWrt images from 2022 to 2024, ignores their package database, and compares the result with it: 30 of 38 third-party parts found with the right version, none with a wrong one. CI runs it on every change and fails if it gets worse. It counts 14 common parts that have an upstream version. It says nothing about parts we have no rule for.
+
 ## Being told about new ones
 
 `--push "Router X"` sends component names and versions, never files or paths, to [fwcheck.com](https://fwcheck.com), which checks them again every hour. Add `--dry-run` to see exactly what would be sent. That service is paid; this tool is free and works without it.

@@ -55,6 +55,21 @@ class T(unittest.TestCase):
         self.assertEqual(found(b"OpenSSH_6.6*,OpenSSH_6.7\0needs OpenSSL 1.1.1 or later"), {})
         self.assertEqual(found(b"SSH-2.0-OpenSSH_8.4p1\0OpenSSL 1.0.2k-fips  26 Jan 2017\0OpenSSL 3.5.9 7 Apr 2026"), {"openssl": ["1.0.2k", "3.5.9"], "openssh": ["8.4p1"]})
 
+    def test_versions_that_stand_alone(self):
+        with tempfile.TemporaryDirectory() as d:
+            def put(name, data):
+                os.makedirs(os.path.dirname(f"{d}/{name}"), exist_ok=True)
+                with open(f"{d}/{name}", "wb") as f:
+                    f.write(data)
+            put("sbin/pppd", b"\x7fELF\0pppd version %s\0002.5.2\0")
+            put("sbin/dropbear", b"\x7fELF\0Dropbear SSH client v%s\0002022.82\0002023.11\0")  # two candidates: say nothing
+            put("bin/app", b"\x7fELF\0json_loadf\0jsonrpc\0002.0\0")  # only uses jansson, and 2.0 is JSON-RPC's
+            put("doc/readme", b"pppd version %s\0002.4.0\0")  # not a program
+            put("usr/lib/libmbedtls.so.3.6.8", b"x")
+            put("usr/lib/libssl.so.1.1", b"x")
+            put("lib/modules/6.12.122/a.ko", b"x")
+            self.assertEqual([(c["name"], c["version"]) for c in detect.scan_tree(d)[0]], [("linux", "6.12.122"), ("mbedtls", "3.6.8"), ("pppd", "2.5.2")])
+
     def test_nothing_found_is_not_clean(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(d + "/r")

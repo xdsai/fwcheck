@@ -22,4 +22,5 @@ jobs:
       - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - run: |
           docker build --label org.opencontainers.image.source=https://github.com/${{ github.repository }} -t ghcr.io/${{ github.repository }}:latest .
+          docker run --rm -v "$PWD:/src:ro" -w /tmp --entrypoint python3 ghcr.io/${{ github.repository }}:latest /src/tools/benchmark.py
           docker push ghcr.io/${{ github.repository }}:latest
