@@ -10,7 +10,7 @@ It runs on your machine. The firmware is never uploaded, by default nothing is s
 docker run --rm -v "$PWD:/work" ghcr.io/xdsai/fwcheck firmware.bin
 ```
 
-That image is built from this repository by GitHub Actions. To build it yourself: `docker build -t fwcheck https://github.com/xdsai/fwcheck.git`.
+That image is built from this repository by GitHub Actions. For a version that never changes under you, use a number instead of the latest one: `ghcr.io/xdsai/fwcheck:0.1.0`. To build it yourself: `docker build -t fwcheck https://github.com/xdsai/fwcheck.git`.
 
 To write a CycloneDX SBOM next to it:
 
