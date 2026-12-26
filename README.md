@@ -7,14 +7,15 @@ It runs on your machine. The firmware is never uploaded, by default nothing is s
 ## Run it
 
 ```bash
-docker build -t fwcheck https://github.com/xdsai/fwcheck.git
-docker run --rm -v "$PWD:/work" fwcheck firmware.bin
+docker run --rm -v "$PWD:/work" ghcr.io/xdsai/fwcheck firmware.bin
 ```
+
+That image is built from this repository by GitHub Actions. To build it yourself: `docker build -t fwcheck https://github.com/xdsai/fwcheck.git`.
 
 To write a CycloneDX SBOM next to it:
 
 ```bash
-docker run --rm -v "$PWD:/work" fwcheck firmware.bin --name "Router X" --release 2.4.1 --sbom sbom.json
+docker run --rm -v "$PWD:/work" ghcr.io/xdsai/fwcheck firmware.bin --name "Router X" --release 2.4.1 --sbom sbom.json
 ```
 
 It also takes an unpacked folder, or a CycloneDX or SPDX JSON file you already have.
@@ -24,7 +25,7 @@ It also takes an unpacked folder, or a CycloneDX or SPDX JSON file you already h
 Save <https://fwcheck.com/data/exploited.json> on any machine, copy it over, and cut the container off completely:
 
 ```bash
-docker run --rm --network none -v "$PWD:/work" fwcheck firmware.bin --list exploited.json
+docker run --rm --network none -v "$PWD:/work" ghcr.io/xdsai/fwcheck firmware.bin --list exploited.json
 ```
 
 ## What the result means
