@@ -10,7 +10,7 @@ It runs on your machine. The firmware is never uploaded, by default nothing is s
 docker run --rm -v "$PWD:/work" ghcr.io/xdsai/fwcheck firmware.bin
 ```
 
-That image is built from this repository by GitHub Actions. For a version that never changes under you, use a number instead of the latest one: `ghcr.io/xdsai/fwcheck:0.1.0`. To build it yourself: `docker build -t fwcheck https://github.com/xdsai/fwcheck.git`.
+That image is built from this repository by GitHub Actions. For a version that never changes under you, use a number instead of the latest one: `ghcr.io/xdsai/fwcheck:0.1.1`. To build it yourself: `docker build -t fwcheck https://github.com/xdsai/fwcheck.git`.
 
 To write a CycloneDX SBOM next to it:
 
@@ -31,6 +31,7 @@ docker run --rm --network none -v "$PWD:/work" ghcr.io/xdsai/fwcheck firmware.bi
 ## What the result means
 
 - **A match** means a component's version falls in a range that a public exploited vulnerability affects. Someone still has to check whether your product is really affected.
+- **Distribution packages** can be fixed already: Debian and OpenWrt patch holes without changing the main version, and the checker says so when a match comes from their package list.
 - **Kernel matches** go by version number only. Build options and vendor patches decide the rest.
 - **INCOMPLETE** means it couldn't see enough. Many vendors encrypt their downloads, and those can't be opened. No match on an incomplete result says nothing.
 - It finds components by package lists and by version text in the files. It misses software that carries no version, and it doesn't look for unknown bugs.

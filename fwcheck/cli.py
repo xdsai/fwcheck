@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -61,6 +62,9 @@ def text(found, hits, note, generated):
             out.append(f"      {h['name']}")
         if any(h["kernel"] for h in hits):
             out.append("  Kernel matches go by version number only. Your build options and your supplier's patches decide whether the hole is really there.")
+        packaged = {(c["name"], c["version"]) for c in found if c["how"] == "package list" and re.search(r"[-+]", c["version"])}
+        if any((h["component"], h["version"]) in packaged for h in hits):
+            out.append("  Distributions such as Debian and OpenWrt often fix a hole without changing the main version. Check the part after the - or + against their security notes.")
         out.append("  A match means check it, not that your product is proven vulnerable.")
     else:
         out.append(f"No known exploited vulnerability matches the versions we recognised (list from {generated[:10]}).")

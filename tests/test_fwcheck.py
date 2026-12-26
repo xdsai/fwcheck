@@ -101,6 +101,13 @@ class T(unittest.TestCase):
             finally:
                 os.environ["PATH"] = old
 
+    def test_distribution_fixes_are_mentioned(self):
+        hit = lambda v: [{"cve": "CVE-2021-3156", "component": "sudo", "version": v, "fixed_in": "1.9.5", "sources": ["cisa"], "name": "x", "kernel": False}]
+        part = lambda v, how: [{"name": "sudo", "version": v, "how": how, "where": "x"}]
+        v = "1.8.19p1-2.1+deb9u3"
+        self.assertIn("Distributions such as", cli.text(part(v, "package list"), hit(v), None, "2026-12-26"))
+        self.assertNotIn("Distributions such as", cli.text(part("1.8.19", "version text"), hit("1.8.19"), None, "2026-12-26"))
+
     def test_entropy(self):
         with tempfile.NamedTemporaryFile() as f:
             f.write(os.urandom(300000))
