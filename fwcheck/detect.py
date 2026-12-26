@@ -3,8 +3,10 @@ import os
 import re
 
 MAX_FILE = 60_000_000
+# Patterns must match a program naming itself. SSH clients list other versions they work around ("OpenSSH_6.6*") and
+# scripts mention versions they need, so OpenSSL must carry its build date and OpenSSH its p-suffix.
 STRINGS = {
-    "openssl": rb"OpenSSL (\d\.\d\.\d+[a-z]{0,2}) ",
+    "openssl": rb"OpenSSL (\d\.\d\.\d+[a-z]{0,2})(?:-fips)? {1,2}(?:\d{1,2} )?[A-Z][a-z]{2} \d",
     "linux": rb"Linux version (\d+\.\d+\.\d+)",
     "curl": rb"(?:libcurl/|curl )(\d+\.\d+\.\d+)",
     "dnsmasq": rb"dnsmasq-(\d\.\d+)",
@@ -28,7 +30,7 @@ STRINGS = {
     "lighttpd": rb"lighttpd/(\d\.\d+\.\d+)",
     "nginx": rb"nginx/(\d\.\d+\.\d+)",
     "dropbear": rb"dropbear[_ ]v?(\d{4}\.\d+|0\.\d+)",
-    "openssh": rb"OpenSSH_(\d+\.\d+)",
+    "openssh": rb"OpenSSH_(\d+\.\d+p\d)",
     "sqlite": rb"SQLite (?:version )?(3\.\d+\.\d+)",
     "iptables": rb"iptables v?(1\.\d\.\d+)",
     "jquery": rb"jQuery (?:JavaScript Library )?v(\d\.\d+\.\d+)",

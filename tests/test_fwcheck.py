@@ -49,6 +49,12 @@ class T(unittest.TestCase):
             self.assertNotIn("where", t.split("--push would send")[1])  # file paths never leave the machine
             self.assertEqual(sorted((c["name"], c["version"]) for c in sbom.read(json.load(open(d + "/s.json")))), [(c["name"], c["version"]) for c in found])
 
+    def test_mentions_are_not_copies(self):
+        def found(b):
+            return {k: [v.decode() for v in rx.findall(b)] for k, rx in detect.STRINGS.items() if rx.findall(b)}
+        self.assertEqual(found(b"OpenSSH_6.6*,OpenSSH_6.7\0needs OpenSSL 1.1.1 or later"), {})
+        self.assertEqual(found(b"SSH-2.0-OpenSSH_8.4p1\0OpenSSL 1.0.2k-fips  26 Jan 2017\0OpenSSL 3.5.9 7 Apr 2026"), {"openssl": ["1.0.2k", "3.5.9"], "openssh": ["8.4p1"]})
+
     def test_nothing_found_is_not_clean(self):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(d + "/r")
