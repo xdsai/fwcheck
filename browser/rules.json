@@ -1,0 +1,92 @@
+{
+ "strings": {
+  "openssl": "OpenSSL (\\d\\.\\d\\.\\d+[a-z]{0,2})(?:-fips)? {1,2}(?:\\d{1,2} )?[A-Z][a-z]{2} \\d",
+  "linux": "Linux version (\\d+\\.\\d+\\.\\d+)",
+  "curl": "(?:libcurl/|curl )(\\d+\\.\\d+\\.\\d+)",
+  "dnsmasq": "dnsmasq-(\\d\\.\\d+)",
+  "zlib": "(?:deflate|inflate) (1\\.\\d\\.\\d+)",
+  "ffmpeg": "FFmpeg version n?(\\d+\\.\\d+[.\\d]*)",
+  "samba": "Samba (\\d\\.\\d+\\.\\d+)",
+  "hostapd": "hostapd v(\\d\\.\\d+)",
+  "wpa_supplicant": "wpa_supplicant v(\\d\\.\\d+)",
+  "libpng": "libpng version (\\d\\.\\d\\.\\d+)",
+  "expat": "expat_(\\d\\.\\d\\.\\d+)",
+  "pppd": "pppd[ -](\\d\\.\\d\\.\\d+)",
+  "busybox": "BusyBox v(\\d\\.\\d+\\.\\d+)",
+  "u-boot": "U-Boot (\\d{4}\\.\\d\\d|\\d\\.\\d\\.\\d)",
+  "ntfs-3g": "ntfs-3g (\\d{4}\\.\\d+\\.\\d+)",
+  "mbedtls": "(?:[mM][bB][eE][dD] ?[tT][lL][sS]) (\\d\\.\\d+\\.\\d+)",
+  "uclibc": "uClibc(?:-ng)?[- ](\\d\\.\\d+\\.\\d+)",
+  "glibc": "GNU C Library[^\\n]{0,60}version (\\d\\.\\d+)",
+  "goahead": "GoAhead[-/ ]\\w*[/ ]?(\\d\\.\\d+\\.?\\d*)",
+  "boa": "Boa/(\\d\\.\\d+\\.\\d+)",
+  "thttpd": "thttpd/(\\d\\.\\d+)",
+  "lighttpd": "lighttpd/(\\d\\.\\d+\\.\\d+)",
+  "nginx": "nginx/(\\d\\.\\d+\\.\\d+)",
+  "dropbear": "dropbear[_ ]v?(\\d{4}\\.\\d+|0\\.\\d+)",
+  "openssh": "OpenSSH_(\\d+\\.\\d+p\\d)",
+  "sqlite": "SQLite (?:version )?(3\\.\\d+\\.\\d+)",
+  "iptables": "iptables v?(1\\.\\d\\.\\d+)",
+  "jquery": "jQuery (?:JavaScript Library )?v(\\d\\.\\d+\\.\\d+)",
+  "net-snmp": "NET-SNMP version[: ]+(\\d\\.\\d+[.\\d]*)",
+  "miniupnpd": "MiniUPnPd/(\\d\\.\\d+)",
+  "lua": "Lua (5\\.\\d\\.\\d+)",
+  "quagga": "Quagga (?:version )?(\\d\\.\\d+\\.\\d+)",
+  "openvpn": "OpenVPN (2\\.\\d\\.\\d+)",
+  "strongswan": "strongSwan (\\d\\.\\d+\\.\\d+)",
+  "live555": "LIVE555 Streaming Media v(\\d{4}\\.\\d\\d\\.\\d\\d)",
+  "gsoap": "gSOAP/(\\d\\.\\d+)",
+  "wolfssl": "wolfSSL (\\d\\.\\d+\\.\\d+)",
+  "xl2tpd": "xl2tpd-(\\d\\.\\d+\\.\\d+)",
+  "libpcap": "libpcap version (\\d\\.\\d+\\.\\d+)",
+  "tcpdump": "tcpdump version (\\d\\.\\d+\\.\\d+)",
+  "mosquitto": "mosquitto version (\\d\\.\\d+\\.\\d+)",
+  "bash": "GNU bash, version (\\d\\.\\d+\\.\\d+)",
+  "sudo": "Sudo version (1\\.\\d+\\.\\d+(?:p\\d+)?)",
+  "php": "PHP/(\\d\\.\\d+\\.\\d+)",
+  "exim": "Exim version (4\\.\\d+[.\\d]*)",
+  "httpd": "\\x00Apache/(2\\.\\d\\.\\d+)",
+  "libvpx": "WebM Project VP[89] (?:De|En)coder v(\\d\\.\\d+\\.\\d+)"
+ },
+ "alone": {
+  "dropbear": [
+   "Dropbear (?:SSH|server|sshd)",
+   "\\x00(20[12]\\d\\.\\d{1,2})(?=\\x00)"
+  ],
+  "dnsmasq": [
+   "uk\\.org\\.thekelleys\\.dnsmasq|dnsmasq was compiled",
+   "\\x00(2\\.\\d{2})(?=\\x00)"
+  ],
+  "pppd": [
+   "pppd version %s",
+   "\\x00(2\\.\\d\\.\\d{1,2})(?=\\x00)"
+  ],
+  "nftables": [
+   "\\x00libnftables\\.so|nft_ctx_new",
+   "\\x00([01]\\.\\d\\.\\d{1,2})(?=\\x00)"
+  ],
+  "jansson": [
+   "jansson_version_str",
+   "\\x00(2\\.\\d{1,2}(?:\\.\\d)?)(?=\\x00)"
+  ],
+  "iw": [
+   "iw version|Usage:\\t%s \\[options\\] command",
+   "\\x00([56]\\.\\d{1,2})(?=\\x00)"
+  ],
+  "musl": [
+   "musl libc",
+   "\\x00(1\\.\\d\\.\\d{1,2})(?=\\x00)"
+  ],
+  "polkit": [
+   "pkexec version %s|pkexec --version",
+   "\\x00(0\\.1\\d\\d|1[2-9]\\d)(?=\\x00)"
+  ]
+ },
+ "names": {
+  "mbedtls": "libmbedtls\\.so\\.(\\d\\.\\d+\\.\\d+)$",
+  "zlib": "libz\\.so\\.(1\\.\\d\\.\\d+)$",
+  "log4j": "log4j-core-(2\\.\\d+\\.\\d+)\\.jar$"
+ },
+ "modules": "(?:^|/)lib/modules/(\\d+\\.\\d+\\.\\d+)[^/]*/",
+ "status": "(?:^|/)(?:usr/lib/opkg/status|var/lib/dpkg/status|var/lib/opkg/status|lib/apk/db/installed)$"
+}
