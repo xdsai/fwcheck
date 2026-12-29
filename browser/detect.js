@@ -24,8 +24,8 @@ export class Finder {
   text(path, bytes) {
     const t = latin.decode(bytes), file = path.split("/").pop();
     if (STATUS.test(path)) { for (const [n, v] of packages(t)) this.add(n, v, "package list", path); return; }
-    const elf = t.startsWith("\x7fELF"), seen = [];
-    for (const [name, r] of strings) for (const m of t.matchAll(r)) seen.push([name, m[1], "version text"]);
+    const elf = t.startsWith("\x7fELF"), java = bytes[0] === 0xca && bytes[1] === 0xfe && bytes[2] === 0xba && bytes[3] === 0xbe, seen = [];
+    for (const [name, r] of strings) if (!(java && name === "openssh")) for (const m of t.matchAll(r)) seen.push([name, m[1], "version text"]);
     if (elf) for (const [name, marker, r] of alone) if (marker.test(t)) { const v = new Set([...t.matchAll(r)].map(m => m[1])); if (v.size === 1) seen.push([name, [...v][0], "version text"]); }
     for (const [name, r] of names) { const m = r.exec(file); if (m) seen.push([name, m[1], "file name"]); }
     const mod = MODULES.exec(path); if (mod) seen.push(["linux", mod[1], "module folder"]);

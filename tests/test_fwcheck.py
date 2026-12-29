@@ -131,6 +131,13 @@ class T(unittest.TestCase):
             finally:
                 os.access = real
 
+    def test_a_java_ssh_client_is_not_openssh(self):
+        with tempfile.TemporaryDirectory() as d:
+            open(d + "/RemoteIdentificationFactory.class", "wb").write(b"\xca\xfe\xba\xbe\0\0\0\x31OpenSSH_3.4p1\0")
+            self.assertEqual(detect.scan_tree(d)[0], [])
+            open(d + "/sshd", "wb").write(b"\x7fELF\0OpenSSH_8.4p1\0")
+            self.assertEqual([c["version"] for c in detect.scan_tree(d)[0]], ["8.4p1"])
+
     def test_entropy(self):
         with tempfile.NamedTemporaryFile() as f:
             f.write(os.urandom(300000))

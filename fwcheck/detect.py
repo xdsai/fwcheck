@@ -115,6 +115,8 @@ def scan_tree(root, package_lists=True):
                     found.setdefault((name, version), {"name": name, "version": version, "how": "package list", "where": rel})
                 continue
             seen = [(name, v.decode("latin1"), "version text") for name, rx in STRINGS.items() for v in set(rx.findall(data))]
+            if data[:4] == b"\xca\xfe\xba\xbe":  # a Java class naming OpenSSH talks about the other side of a connection
+                seen = [x for x in seen if x[0] != "openssh"]
             if data[:4] == b"\x7fELF":
                 for name, (marker, rx) in ALONE.items():
                     if marker.search(data) and len(v := set(rx.findall(data))) == 1:
