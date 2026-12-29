@@ -120,6 +120,17 @@ class T(unittest.TestCase):
             put("vpn", b"OpenSSL 1.0.2a 19 Mar 2015")  # built in, loads nothing
             self.assertEqual(versions(), ["1.0.2a", "1.1.1w"])
 
+    def test_unwritable_sbom_target_is_caught_before_the_scan(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsNone(cli.cannot_write(d + "/sbom.json"))
+            self.assertIn("is a folder", cli.cannot_write(d))
+            self.assertIn("no folder", cli.cannot_write(d + "/nope/sbom.json"))
+            real, os.access = os.access, lambda *a: False
+            try:
+                self.assertIn("--user", cli.cannot_write(d + "/sbom.json"))
+            finally:
+                os.access = real
+
     def test_entropy(self):
         with tempfile.NamedTemporaryFile() as f:
             f.write(os.urandom(300000))

@@ -23,9 +23,8 @@ jobs:
       - run: |
           docker build --label org.opencontainers.image.source=https://github.com/${{ github.repository }} -t ghcr.io/${{ github.repository }}:latest .
           docker run --rm -v "$PWD:/src:ro" -w /tmp --entrypoint python3 ghcr.io/${{ github.repository }}:latest /src/tools/benchmark.py
-          docker push ghcr.io/${{ github.repository }}:latest
-      - if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          v="${GITHUB_REF_NAME#v}"
-          docker tag ghcr.io/${{ github.repository }}:latest ghcr.io/${{ github.repository }}:"$v"
-          docker push ghcr.io/${{ github.repository }}:"$v"
+          # the image only copies files onto unblob's, so building it for ARM needs no ARM machine
+          docker buildx create --use
+          tags="-t ghcr.io/${{ github.repository }}:latest"
+          case "$GITHUB_REF" in refs/tags/v*) tags="$tags -t ghcr.io/${{ github.repository }}:${GITHUB_REF_NAME#v}";; esac
+          docker buildx build --platform linux/amd64,linux/arm64 --label org.opencontainers.image.source=https://github.com/${{ github.repository }} $tags --push .

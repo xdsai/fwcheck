@@ -14,6 +14,19 @@ SITE = os.environ.get("FWCHECK_SITE", "https://fwcheck.com")
 FEW = 5
 
 
+def cannot_write(target):
+    """Says why a result file can't be written, or None. Asked before the scan, so nobody waits for nothing."""
+    folder = os.path.dirname(os.path.abspath(target))
+    if os.path.isdir(target):
+        return f"{target} is a folder"
+    if not os.path.isdir(folder):
+        return f"there is no folder {folder}"
+    if not os.access(target if os.path.exists(target) else folder, os.W_OK):
+        return (f"no permission to write {target}. The container runs as user {os.getuid()}. Add --user \"$(id -u):$(id -g)\" right after 'docker run', "
+                "or use --json > result.json instead")
+    return None
+
+
 def components_of(path, keep=None):
     """Returns (components, note). note is set when we couldn't see enough to say much."""
     if os.path.isdir(path):
@@ -25,6 +38,7 @@ def components_of(path, keep=None):
     work = keep or tempfile.mkdtemp(prefix="fwcheck-")
     os.makedirs(work, exist_ok=True)
     try:
+        print(f"Unpacking {os.path.basename(path)}. This takes seconds for a small image and several minutes for a big one.", file=sys.stderr)
         tree, done = unpack.unpack(path, work)
         found, files = detect.scan_tree(tree) if os.path.isdir(tree) else ([], 0)
         if not found:
@@ -108,7 +122,9 @@ def main(argv=None):
     p.add_argument("--version", action="version", version=__version__)
     a = p.parse_args(argv)
     if not os.path.exists(a.path):
-        p.error(f"no such file: {a.path}")
+        p.error(f"no such file: {a.path}. With docker, only the folder after -v is visible, and that is the current one unless you change it")
+    if a.sbom and cannot_write(a.sbom):
+        p.error(cannot_write(a.sbom))
     try:
         found, note = components_of(a.path, a.keep)
     except (unpack.Missing, unpack.Failed, ValueError) as e:

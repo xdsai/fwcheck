@@ -4,6 +4,10 @@ Lists the software inside a firmware image and checks it against vulnerabilities
 
 It runs on your machine. The firmware is never uploaded, by default nothing is sent at all, and the only thing it downloads is the vulnerability list.
 
+## Try it without installing anything
+
+Drop the file on <https://fwcheck.com>. That page opens it inside your browser and uploads nothing. It reads the common formats; the command below reads many more and has no size limit.
+
 ## Run it
 
 ```bash
@@ -17,6 +21,8 @@ To write a CycloneDX SBOM next to it:
 ```bash
 docker run --rm -v "$PWD:/work" ghcr.io/xdsai/fwcheck firmware.bin --name "Router X" --release 2.4.1 --sbom sbom.json
 ```
+
+If it says it can't write the file, your folder belongs to another user than the container's. Add `--user "$(id -u):$(id -g)"` right after `docker run`. In the Windows command prompt, write `%cd%` instead of `$PWD`.
 
 It also takes an unpacked folder, or a CycloneDX or SPDX JSON file you already have.
 
